@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'screens/new_home_screen.dart';
 import 'services/simple_audio_service.dart';
+import 'services/prayer_times_service.dart';
+import 'screens/new_home_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
@@ -13,8 +14,11 @@ void main() async {
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => SimpleAudioService(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => SimpleAudioService()),
+        ChangeNotifierProvider(create: (context) => PrayerTimesService()),
+      ],
       child: MaterialApp(
         title: 'Quran Hussary',
         theme: AppTheme.lightTheme,

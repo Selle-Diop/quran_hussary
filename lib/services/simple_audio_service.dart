@@ -2,6 +2,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:flutter/foundation.dart';
 import '../models/chapter.dart';
 import '../services/quran_api_service.dart';
+import '../config/app_constants.dart';
 
 class SimpleAudioService extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -13,6 +14,7 @@ class SimpleAudioService extends ChangeNotifier {
   Duration _position = Duration.zero;
   Chapter? _currentChapter;
   List<Chapter> _chapters = [];
+  String _selectedReciterId = '64kbps'; // Récitateur sélectionné (par défaut 64kbps)
   
   // Getters
   bool get isPlaying => _isPlaying;
@@ -21,6 +23,7 @@ class SimpleAudioService extends ChangeNotifier {
   Duration get position => _position;
   Chapter? get currentChapter => _currentChapter;
   List<Chapter> get chapters => _chapters;
+  String get selectedReciterId => _selectedReciterId;
 
   SimpleAudioService() {
     _init();
@@ -82,17 +85,14 @@ class SimpleAudioService extends ChangeNotifier {
         print('🎵 Tentative de lecture du chapitre: ${chapter.nameSimple}');
       }
 
-      final audioUrl = await _apiService.getChapterAudioUrl(chapter.id);
+      // Utiliser directement l'URL d'Al-Hussary depuis QuranicAudio
+      final audioUrl = _getHussaryAudioUrl(chapter.id);
       
       if (kDebugMode) {
         print('🔗 URL audio obtenue: $audioUrl');
       }
 
-      if (audioUrl != null) {
-        await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
-      } else {
-        throw Exception('URL audio non disponible');
-      }
+      await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
       
       if (kDebugMode) {
         print('🎶 Source audio définie, volume: ${_audioPlayer.volume}');
@@ -231,6 +231,32 @@ class SimpleAudioService extends ChangeNotifier {
   Future<bool> isChapterCached(Chapter chapter) async {
     // Placeholder - always return false in simple version
     return false;
+  }
+
+  // Générer l'URL audio directe d'Al-Hussary
+  String _getHussaryAudioUrl(int chapterId) {
+    final reciterInfo = AppConstants.hussaryReciters[_selectedReciterId];
+    if (reciterInfo != null) {
+      final chapterString = chapterId.toString().padLeft(3, '0');
+      return '${reciterInfo.baseUrl}/$chapterString.mp3';
+    }
+    
+    // Fallback vers l'URL par défaut d'Al-Hussary
+    final chapterString = chapterId.toString().padLeft(3, '0');
+    return 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/$chapterString.mp3';
+  }
+  
+  // Changer le récitateur
+  void setReciter(String reciterId) {
+    if (AppConstants.hussaryReciters.containsKey(reciterId)) {
+      _selectedReciterId = reciterId;
+      notifyListeners();
+      
+      if (kDebugMode) {
+        final reciterInfo = AppConstants.hussaryReciters[reciterId];
+        print('🎙️ Récitateur changé: ${reciterInfo?.name}');
+      }
+    }
   }
 
   String formatDuration(Duration duration) {

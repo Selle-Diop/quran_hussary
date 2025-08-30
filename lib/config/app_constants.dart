@@ -49,7 +49,7 @@ class AppConstants {
       id: 'hussary_mujawwad',
       name: 'Al-Hussary Mujawwad',
       description: 'Style Mujawwad (mélodique)',
-      baseUrl: 'https://server6.mp3quran.net/husary_mujawwad',
+      baseUrl: 'https://server8.mp3quran.net/husary_mujawwad',
     ),
   };
 }
