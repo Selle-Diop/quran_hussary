@@ -1,0 +1,255 @@
+import 'package:just_audio/just_audio.dart';
+import 'package:flutter/foundation.dart';
+import '../models/chapter.dart';
+import '../services/quran_api_service.dart';
+
+class SimpleAudioService extends ChangeNotifier {
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  final QuranApiService _apiService = QuranApiService();
+  
+  bool _isPlaying = false;
+  bool _isLoading = false;
+  Duration _duration = Duration.zero;
+  Duration _position = Duration.zero;
+  Chapter? _currentChapter;
+  List<Chapter> _chapters = [];
+  
+  // Getters
+  bool get isPlaying => _isPlaying;
+  bool get isLoading => _isLoading;
+  Duration get duration => _duration;
+  Duration get position => _position;
+  Chapter? get currentChapter => _currentChapter;
+  List<Chapter> get chapters => _chapters;
+
+  SimpleAudioService() {
+    _init();
+  }
+
+  Future<void> _init() async {
+    // Initialize audio session first
+    try {
+      // Set audio mode for media playback
+      await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav')));
+      await _audioPlayer.stop();
+      
+      if (kDebugMode) {
+        print('🔊 Audio player initialisé');
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('⚠️ Erreur initialisation audio: $e');
+      }
+    }
+    
+    // Initialize API service
+    await _apiService.authenticate();
+    
+    // Setup audio player listeners
+    _audioPlayer.playerStateStream.listen((state) {
+      _isPlaying = state.playing;
+      _isLoading = state.processingState == ProcessingState.loading ||
+                   state.processingState == ProcessingState.buffering;
+      
+      if (kDebugMode) {
+        print('🎵 État audio: playing=${state.playing}, processing=${state.processingState}');
+      }
+      
+      notifyListeners();
+    });
+
+    _audioPlayer.durationStream.listen((duration) {
+      _duration = duration ?? Duration.zero;
+      if (kDebugMode && duration != null) {
+        print('⏱️ Durée audio: ${formatDuration(duration)}');
+      }
+      notifyListeners();
+    });
+
+    _audioPlayer.positionStream.listen((position) {
+      _position = position;
+      notifyListeners();
+    });
+  }
+
+  Future<void> playChapter(Chapter chapter) async {
+    _currentChapter = chapter;
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      if (kDebugMode) {
+        print('🎵 Tentative de lecture du chapitre: ${chapter.nameSimple}');
+      }
+
+      final audioUrl = await _apiService.getChapterAudioUrl(chapter.id);
+      
+      if (kDebugMode) {
+        print('🔗 URL audio obtenue: $audioUrl');
+      }
+
+      if (audioUrl != null) {
+        await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
+      } else {
+        throw Exception('URL audio non disponible');
+      }
+      
+      if (kDebugMode) {
+        print('🎶 Source audio définie, volume: ${_audioPlayer.volume}');
+      }
+      
+      // S'assurer que le volume est correct
+      if (_audioPlayer.volume == 0.0) {
+        await _audioPlayer.setVolume(1.0);
+        if (kDebugMode) {
+          print('🔊 Volume ajusté à 1.0');
+        }
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      
+      // Attendre que l'audio soit prêt
+      await Future.delayed(Duration(milliseconds: 500));
+      
+      await _audioPlayer.play();
+      
+      if (kDebugMode) {
+        print('🎶 Commande play envoyée');
+      }
+      
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      if (kDebugMode) {
+        print('❌ Erreur lors de la lecture: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> play() async {
+    try {
+      if (kDebugMode) {
+        print('🎵 SimpleAudioService: Tentative de lecture...');
+        print('🎵 État actuel: ${_audioPlayer.playerState}');
+        print('🎵 Volume: ${_audioPlayer.volume}');
+        print('🎵 Position: ${_audioPlayer.position}');
+        print('🎵 Durée: ${_audioPlayer.duration}');
+      }
+      
+      // Vérifier et ajuster le volume
+      if (_audioPlayer.volume == 0.0) {
+        await _audioPlayer.setVolume(1.0);
+        if (kDebugMode) {
+          print('🔊 Volume ajusté à 1.0');
+        }
+      }
+      
+      await _audioPlayer.play();
+      _isPlaying = true;
+      notifyListeners();
+      
+      if (kDebugMode) {
+        print('✅ SimpleAudioService: Lecture démarrée');
+        print('🎵 Nouvel état: ${_audioPlayer.playerState}');
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ SimpleAudioService: Erreur lecture: $e');
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> pause() async {
+    if (kDebugMode) {
+      print('⏸️ Pause demandé');
+    }
+    await _audioPlayer.pause();
+  }
+
+  Future<void> stop() async {
+    await _audioPlayer.stop();
+    _position = Duration.zero;
+    _currentChapter = null;
+    notifyListeners();
+  }
+
+  Future<void> seek(Duration position) async {
+    await _audioPlayer.seek(position);
+  }
+
+  void setChaptersList(List<Chapter> chapters) {
+    _chapters = chapters;
+    notifyListeners();
+  }
+
+  Future<void> playNext() async {
+    if (_currentChapter == null || _chapters.isEmpty) return;
+    
+    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    if (currentIndex != -1 && currentIndex < _chapters.length - 1) {
+      final nextChapter = _chapters[currentIndex + 1];
+      await playChapter(nextChapter);
+    }
+  }
+
+  Future<void> playPrevious() async {
+    if (_currentChapter == null || _chapters.isEmpty) return;
+    
+    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    if (currentIndex > 0) {
+      final previousChapter = _chapters[currentIndex - 1];
+      await playChapter(previousChapter);
+    }
+  }
+
+  bool get canPlayNext {
+    if (_currentChapter == null || _chapters.isEmpty) return false;
+    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    return currentIndex != -1 && currentIndex < _chapters.length - 1;
+  }
+
+  bool get canPlayPrevious {
+    if (_currentChapter == null || _chapters.isEmpty) return false;
+    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    return currentIndex > 0;
+  }
+
+  // Cache management (simplified - no actual cache for now)
+  Future<void> clearCache() async {
+    // Placeholder for cache clearing functionality
+    // In the simple version, we don't have actual caching
+  }
+
+  Future<void> downloadChapter(Chapter chapter) async {
+    // Placeholder for download functionality
+    // In the simple version, we don't have actual downloading
+  }
+
+  Future<bool> isChapterCached(Chapter chapter) async {
+    // Placeholder - always return false in simple version
+    return false;
+  }
+
+  String formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
+    
+    if (hours > 0) {
+      return '${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}';
+    } else {
+      return '${twoDigits(minutes)}:${twoDigits(seconds)}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    _apiService.dispose();
+    super.dispose();
+  }
+}

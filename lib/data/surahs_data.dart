@@ -1,0 +1,121 @@
+import '../models/surah.dart';
+
+class SurahsData {
+  static List<Surah> getSurahs() {
+    return [
+      Surah(
+        number: 1,
+        nameArabic: 'الفاتحة',
+        nameFrench: 'L\'Ouverture',
+        nameEnglish: 'Al-Fatiha',
+        ayahCount: 7,
+        audioUrl: 'https://server8.mp3quran.net/hussary/001.mp3',
+      ),
+      Surah(
+        number: 2,
+        nameArabic: 'البقرة',
+        nameFrench: 'La Vache',
+        nameEnglish: 'Al-Baqara',
+        ayahCount: 286,
+        audioUrl: 'https://server8.mp3quran.net/hussary/002.mp3',
+      ),
+      Surah(
+        number: 3,
+        nameArabic: 'آل عمران',
+        nameFrench: 'La Famille d\'Imran',
+        nameEnglish: 'Al-Imran',
+        ayahCount: 200,
+        audioUrl: 'https://server8.mp3quran.net/hussary/003.mp3',
+      ),
+      Surah(
+        number: 4,
+        nameArabic: 'النساء',
+        nameFrench: 'Les Femmes',
+        nameEnglish: 'An-Nisa',
+        ayahCount: 176,
+        audioUrl: 'https://server8.mp3quran.net/hussary/004.mp3',
+      ),
+      Surah(
+        number: 5,
+        nameArabic: 'المائدة',
+        nameFrench: 'La Table Servie',
+        nameEnglish: 'Al-Maida',
+        ayahCount: 120,
+        audioUrl: 'https://server8.mp3quran.net/hussary/005.mp3',
+      ),
+      Surah(
+        number: 6,
+        nameArabic: 'الأنعام',
+        nameFrench: 'Les Bestiaux',
+        nameEnglish: 'Al-Anam',
+        ayahCount: 165,
+        audioUrl: 'https://server8.mp3quran.net/hussary/006.mp3',
+      ),
+      Surah(
+        number: 7,
+        nameArabic: 'الأعراف',
+        nameFrench: 'Al-Araf',
+        nameEnglish: 'Al-Araf',
+        ayahCount: 206,
+        audioUrl: 'https://server8.mp3quran.net/hussary/007.mp3',
+      ),
+      Surah(
+        number: 8,
+        nameArabic: 'الأنفال',
+        nameFrench: 'Le Butin',
+        nameEnglish: 'Al-Anfal',
+        ayahCount: 75,
+        audioUrl: 'https://server8.mp3quran.net/hussary/008.mp3',
+      ),
+      Surah(
+        number: 9,
+        nameArabic: 'التوبة',
+        nameFrench: 'Le Repentir',
+        nameEnglish: 'At-Tawba',
+        ayahCount: 129,
+        audioUrl: 'https://server8.mp3quran.net/hussary/009.mp3',
+      ),
+      Surah(
+        number: 10,
+        nameArabic: 'يونس',
+        nameFrench: 'Jonas',
+        nameEnglish: 'Yunus',
+        ayahCount: 109,
+        audioUrl: 'https://server8.mp3quran.net/hussary/010.mp3',
+      ),
+      // Continue with more surahs...
+      Surah(
+        number: 67,
+        nameArabic: 'الملك',
+        nameFrench: 'La Royauté',
+        nameEnglish: 'Al-Mulk',
+        ayahCount: 30,
+        audioUrl: 'https://server8.mp3quran.net/hussary/067.mp3',
+      ),
+      Surah(
+        number: 112,
+        nameArabic: 'الإخلاص',
+        nameFrench: 'Le Monothéisme Pur',
+        nameEnglish: 'Al-Ikhlas',
+        ayahCount: 4,
+        audioUrl: 'https://server8.mp3quran.net/hussary/112.mp3',
+      ),
+      Surah(
+        number: 113,
+        nameArabic: 'الفلق',
+        nameFrench: 'L\'Aube Naissante',
+        nameEnglish: 'Al-Falaq',
+        ayahCount: 5,
+        audioUrl: 'https://server8.mp3quran.net/hussary/113.mp3',
+      ),
+      Surah(
+        number: 114,
+        nameArabic: 'الناس',
+        nameFrench: 'Les Hommes',
+        nameEnglish: 'An-Nas',
+        ayahCount: 6,
+        audioUrl: 'https://server8.mp3quran.net/hussary/114.mp3',
+      ),
+    ];
+  }
+}
