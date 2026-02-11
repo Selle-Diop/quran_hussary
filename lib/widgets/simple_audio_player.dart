@@ -11,7 +11,7 @@ class SimpleAudioPlayer extends StatelessWidget {
     return Consumer<SimpleAudioService>(
       builder: (context, audioService, child) {
         final currentChapter = audioService.currentChapter;
-        
+
         if (currentChapter == null) {
           return const SizedBox.shrink();
         }
@@ -43,14 +43,19 @@ class SimpleAudioPlayer extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Nom français en haut
                         Text(
-                          currentChapter.nameArabic,
+                          currentChapter.translatedName.isNotEmpty
+                              ? currentChapter.translatedName
+                              : currentChapter.nameSimple,
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textLight,
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        // Nom anglais (translittération) en bas
                         Text(
                           currentChapter.nameSimple,
                           style: const TextStyle(
@@ -63,9 +68,9 @@ class SimpleAudioPlayer extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 20),
-              
+
               // Progress bar
               Column(
                 children: [
@@ -73,13 +78,21 @@ class SimpleAudioPlayer extends StatelessWidget {
                     data: AppTheme.sliderTheme,
                     child: Slider(
                       value: audioService.duration.inMilliseconds > 0
-                          ? audioService.position.inMilliseconds.toDouble().clamp(0.0, audioService.duration.inMilliseconds.toDouble())
+                          ? audioService.position.inMilliseconds
+                                .toDouble()
+                                .clamp(
+                                  0.0,
+                                  audioService.duration.inMilliseconds
+                                      .toDouble(),
+                                )
                           : 0.0,
-                      max: audioService.duration.inMilliseconds > 0 
+                      max: audioService.duration.inMilliseconds > 0
                           ? audioService.duration.inMilliseconds.toDouble()
                           : 1.0,
                       onChanged: (value) {
-                        audioService.seek(Duration(milliseconds: value.toInt()));
+                        audioService.seek(
+                          Duration(milliseconds: value.toInt()),
+                        );
                       },
                     ),
                   ),
@@ -107,25 +120,25 @@ class SimpleAudioPlayer extends StatelessWidget {
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 20),
-              
+
               // Controls
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   // Previous button
                   IconButton(
-                    onPressed: audioService.canPlayPrevious 
+                    onPressed: audioService.canPlayPrevious
                         ? () => audioService.playPrevious()
                         : null,
                     icon: const Icon(Icons.skip_previous),
                     iconSize: 32,
-                    color: audioService.canPlayPrevious 
-                        ? AppTheme.textLight 
+                    color: audioService.canPlayPrevious
+                        ? AppTheme.textLight
                         : AppTheme.textLight.withOpacity(0.3),
                   ),
-                  
+
                   // Stop button
                   IconButton(
                     onPressed: () => audioService.stop(),
@@ -133,7 +146,7 @@ class SimpleAudioPlayer extends StatelessWidget {
                     iconSize: 28,
                     color: AppTheme.textLight,
                   ),
-                  
+
                   // Play/Pause button
                   Container(
                     decoration: const BoxDecoration(
@@ -175,7 +188,7 @@ class SimpleAudioPlayer extends StatelessWidget {
                       iconSize: 32,
                     ),
                   ),
-                  
+
                   // Volume button
                   IconButton(
                     onPressed: () {
@@ -185,16 +198,16 @@ class SimpleAudioPlayer extends StatelessWidget {
                     iconSize: 28,
                     color: AppTheme.textLight,
                   ),
-                  
+
                   // Next button
                   IconButton(
-                    onPressed: audioService.canPlayNext 
+                    onPressed: audioService.canPlayNext
                         ? () => audioService.playNext()
                         : null,
                     icon: const Icon(Icons.skip_next),
                     iconSize: 32,
-                    color: audioService.canPlayNext 
-                        ? AppTheme.textLight 
+                    color: audioService.canPlayNext
+                        ? AppTheme.textLight
                         : AppTheme.textLight.withOpacity(0.3),
                   ),
                 ],

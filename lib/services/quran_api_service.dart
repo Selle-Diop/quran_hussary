@@ -9,15 +9,17 @@ class QuranApiService {
   late Dio _dio;
 
   QuranApiService() {
-    _dio = Dio(BaseOptions(
-      baseUrl: ApiConfig.baseUrl,
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    ));
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: ApiConfig.baseUrl,
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+      ),
+    );
   }
 
   // Plus besoin d'authentification pour les endpoints publics
@@ -28,9 +30,13 @@ class QuranApiService {
 
   Future<List<Chapter>> getChapters() async {
     try {
-      final response = await _dio.get(ApiConfig.chaptersEndpoint);
+      // Récupérer les chapitres avec les noms traduits en français
+      final response = await _dio.get(
+        ApiConfig.chaptersEndpoint,
+        queryParameters: {'language': 'fr'},
+      );
       final List<dynamic> chaptersData = response.data['chapters'];
-      
+
       return chaptersData.map((json) => Chapter.fromJson(json)).toList();
     } catch (e) {
       throw Exception('Erreur lors de la récupération des sourates: $e');
@@ -41,7 +47,7 @@ class QuranApiService {
     try {
       final response = await _dio.get(ApiConfig.recitationsEndpoint);
       final List<dynamic> recitationsData = response.data['recitations'];
-      
+
       return recitationsData.map((json) => Recitation.fromJson(json)).toList();
     } catch (e) {
       throw Exception('Erreur lors de la récupération des récitations: $e');
@@ -53,17 +59,17 @@ class QuranApiService {
       if (kDebugMode) {
         print('🔍 Recherche URL audio pour sourate $chapterId...');
       }
-      
+
       // Utiliser l'endpoint public de chapter_recitations
       final response = await _dio.get(
         '${ApiConfig.chapterRecitationsEndpoint}/${ApiConfig.hussaryRecitationId}',
         queryParameters: {'chapter_number': chapterId},
       );
-      
+
       if (kDebugMode) {
         print('📡 Réponse API: ${response.statusCode}');
       }
-      
+
       final audioFiles = response.data['audio_files'];
       if (audioFiles != null && audioFiles.isNotEmpty) {
         final url = audioFiles[0]['audio_url'];
@@ -72,7 +78,7 @@ class QuranApiService {
         }
         return url;
       }
-      
+
       // Fallback vers EveryAyah si l'API Quran.com ne retourne pas d'URL
       final fallbackUrl = _getEveryAyahUrl(chapterId);
       if (kDebugMode) {
@@ -98,14 +104,17 @@ class QuranApiService {
     return '${ApiConfig.everyAyahBaseUrl}/$chapterString.mp3';
   }
 
-  Future<List<Verse>> getVersesByChapter(int chapterId, {bool withAudio = false}) async {
+  Future<List<Verse>> getVersesByChapter(
+    int chapterId, {
+    bool withAudio = false,
+  }) async {
     try {
       final queryParams = <String, dynamic>{
         'language': 'ar',
         'words': true,
         'translations': '131', // French translation
       };
-      
+
       if (withAudio) {
         queryParams['audio'] = ApiConfig.hussaryRecitationId;
       }
@@ -114,7 +123,7 @@ class QuranApiService {
         '${ApiConfig.versesEndpoint}/$chapterId',
         queryParameters: queryParams,
       );
-      
+
       final List<dynamic> versesData = response.data['verses'];
       return versesData.map((json) => Verse.fromJson(json)).toList();
     } catch (e) {
@@ -124,7 +133,9 @@ class QuranApiService {
 
   Future<Map<String, dynamic>> getChapterInfo(int chapterId) async {
     try {
-      final response = await _dio.get('${ApiConfig.chaptersEndpoint}/$chapterId');
+      final response = await _dio.get(
+        '${ApiConfig.chaptersEndpoint}/$chapterId',
+      );
       return response.data['chapter'];
     } catch (e) {
       throw Exception('Erreur lors de la récupération des informations: $e');

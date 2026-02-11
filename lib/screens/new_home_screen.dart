@@ -24,6 +24,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
   String? _error;
   String _selectedReciterId = 'hussary_mujawwad';
   bool _showReciterSelector = false;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -87,7 +88,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                                   ),
                             ),
                             Text(
-                              'بصوت الشيخ الحصري',
+                              'Mahmoud Khalil Al-Hussary',
                               style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(
                                     color: AppTheme.textLight.withOpacity(0.9),
@@ -259,6 +260,15 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
   }
 
   Widget _buildContent() {
+    // Filtrer les sourates selon la recherche (français et anglais)
+    final List<Chapter> visibleChapters = _chapters.where((chapter) {
+      if (_searchQuery.isEmpty) return true;
+      final query = _searchQuery.toLowerCase();
+      final fr = chapter.translatedName.toLowerCase();
+      final en = chapter.nameSimple.toLowerCase();
+      return fr.contains(query) || en.contains(query);
+    }).toList();
+
     if (_isLoading) {
       return const Center(
         child: Column(
@@ -267,7 +277,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
             CircularProgressIndicator(color: AppTheme.primaryGold),
             SizedBox(height: 16),
             Text(
-              'تحميل السور...',
+              'Chargement des sourates...',
               style: TextStyle(fontSize: 18, color: AppTheme.textSecondary),
             ),
           ],
@@ -296,7 +306,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'خطأ في التحميل',
+                    'Erreur de chargement',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -316,7 +326,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
             ElevatedButton.icon(
               onPressed: _loadChapters,
               icon: const Icon(Icons.refresh),
-              label: const Text('إعادة المحاولة'),
+              label: const Text('Réessayer'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryGold,
                 foregroundColor: Colors.white,
@@ -353,14 +363,14 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'سور القرآن الكريم',
+                      'Sourates du Coran',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppTheme.textPrimary,
                       ),
                     ),
                     Text(
-                      '${_chapters.length} سورة',
+                      '${_chapters.length} sourates',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppTheme.textSecondary,
                       ),
@@ -382,10 +392,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                     ),
                   ),
                   child: Text(
-                    AppConstants.hussaryReciters[_selectedReciterId]?.name
-                            .split(' ')
-                            .last ??
-                        'الحصري',
+                    // AppConstants.hussaryReciters[_selectedReciterId]?.name ??
+                    'Mujawwad',
                     style: const TextStyle(
                       color: AppTheme.darkGreen,
                       fontSize: 12,
@@ -398,10 +406,34 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
           ),
         ),
 
+        // Barre de recherche
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+              },
+              decoration: InputDecoration(
+                hintText: 'Rechercher une sourate...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.grey[100],
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+        ),
+
         // Liste des sourates
         SliverList(
           delegate: SliverChildBuilderDelegate((context, index) {
-            if (index == _chapters.length) {
+            if (index == visibleChapters.length) {
               return const SizedBox(
                 height: 120,
               ); // Espace pour le lecteur audio
@@ -409,9 +441,9 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
             return Container(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: AppTheme.cardDecoration,
-              child: ChapterListItem(chapter: _chapters[index]),
+              child: ChapterListItem(chapter: visibleChapters[index]),
             );
-          }, childCount: _chapters.length + 1),
+          }, childCount: visibleChapters.length + 1),
         ),
       ],
     );

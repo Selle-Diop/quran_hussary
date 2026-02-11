@@ -7,7 +7,7 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   runApp(MyApp());
 }
 
@@ -20,6 +20,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (context) => PrayerTimesService()),
       ],
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         title: 'Quran Hussary',
         theme: AppTheme.lightTheme,
         home: const NewHomeScreen(),

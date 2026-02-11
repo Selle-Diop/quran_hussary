@@ -6,10 +6,7 @@ import '../services/simple_audio_service.dart';
 class ChapterListItem extends StatefulWidget {
   final Chapter chapter;
 
-  const ChapterListItem({
-    super.key,
-    required this.chapter,
-  });
+  const ChapterListItem({super.key, required this.chapter});
 
   @override
   State<ChapterListItem> createState() => _ChapterListItemState();
@@ -47,11 +44,11 @@ class _ChapterListItemState extends State<ChapterListItem> {
         _isDownloaded = true;
         _isDownloading = false;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${widget.chapter.nameArabic} téléchargée'),
+            content: Text('${widget.chapter.translatedName} téléchargée'),
             backgroundColor: Colors.green,
           ),
         );
@@ -60,7 +57,7 @@ class _ChapterListItemState extends State<ChapterListItem> {
       setState(() {
         _isDownloading = false;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -76,15 +73,16 @@ class _ChapterListItemState extends State<ChapterListItem> {
   Widget build(BuildContext context) {
     return Consumer<SimpleAudioService>(
       builder: (context, audioService, child) {
-        final isCurrentChapter = audioService.currentChapter?.id == widget.chapter.id;
+        final isCurrentChapter =
+            audioService.currentChapter?.id == widget.chapter.id;
         final isPlaying = isCurrentChapter && audioService.isPlaying;
-        
+
         return Card(
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           elevation: isCurrentChapter ? 4 : 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: isCurrentChapter 
+            side: isCurrentChapter
                 ? BorderSide(color: Colors.green.shade300, width: 2)
                 : BorderSide.none,
           ),
@@ -124,30 +122,38 @@ class _ChapterListItemState extends State<ChapterListItem> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isCurrentChapter ? Colors.white : Colors.grey[700],
+                          color: isCurrentChapter
+                              ? Colors.white
+                              : Colors.grey[700],
                         ),
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(width: 16),
-                  
+
                   // Chapter info
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Français en haut
                         Text(
-                          widget.chapter.nameArabic,
+                          widget.chapter.translatedName.isNotEmpty
+                              ? widget.chapter.translatedName
+                              : widget.chapter.nameSimple,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: isCurrentChapter ? Colors.green : Colors.black87,
+                            color: isCurrentChapter
+                                ? Colors.green
+                                : Colors.black87,
                           ),
                         ),
                         const SizedBox(height: 4),
+                        // Anglais / translittération en dessous
                         Text(
-                          widget.chapter.translatedName,
+                          widget.chapter.nameSimple,
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey[600],
@@ -191,7 +197,7 @@ class _ChapterListItemState extends State<ChapterListItem> {
                       ],
                     ),
                   ),
-                  
+
                   // Action buttons
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -219,12 +225,14 @@ class _ChapterListItemState extends State<ChapterListItem> {
                           }
                         },
                         icon: Icon(
-                          isCurrentChapter && isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                          isCurrentChapter && isPlaying
+                              ? Icons.pause_circle_filled
+                              : Icons.play_circle_filled,
                           color: Colors.green,
                           size: 36,
                         ),
                       ),
-                      
+
                       // Download button
                       if (!_isDownloaded)
                         IconButton(
@@ -233,7 +241,9 @@ class _ChapterListItemState extends State<ChapterListItem> {
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : Icon(
                                   Icons.download,

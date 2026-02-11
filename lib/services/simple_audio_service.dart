@@ -1,5 +1,6 @@
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:audio_session/audio_session.dart';
 import '../models/chapter.dart';
 import '../services/quran_api_service.dart';
 import '../config/app_constants.dart';
@@ -7,15 +8,16 @@ import '../config/app_constants.dart';
 class SimpleAudioService extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final QuranApiService _apiService = QuranApiService();
-  
+
   bool _isPlaying = false;
   bool _isLoading = false;
   Duration _duration = Duration.zero;
   Duration _position = Duration.zero;
   Chapter? _currentChapter;
   List<Chapter> _chapters = [];
-  String _selectedReciterId = '64kbps'; // Récitateur sélectionné (par défaut 64kbps)
-  
+  String _selectedReciterId =
+      '64kbps'; // Récitateur sélectionné (par défaut 64kbps)
+
   // Getters
   bool get isPlaying => _isPlaying;
   bool get isLoading => _isLoading;
@@ -32,32 +34,60 @@ class SimpleAudioService extends ChangeNotifier {
   Future<void> _init() async {
     // Initialize audio session first
     try {
-      // Set audio mode for media playback
-      await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav')));
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+
+      // Handle noisy events (e.g., headphones unplugged)
+      session.becomingNoisyEventStream.listen((_) {
+        _audioPlayer.pause();
+      });
+
+      // Handle interruptions (phone calls, other audio apps)
+      session.interruptionEventStream.listen((event) {
+        if (event.begin) {
+          _audioPlayer.pause();
+        }
+      });
+
+      // Warm-up player with a dummy source to ensure initialization
+      await _audioPlayer.setAudioSource(
+        AudioSource.uri(
+          Uri.parse('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav'),
+        ),
+      );
       await _audioPlayer.stop();
-      
+
       if (kDebugMode) {
-        print('🔊 Audio player initialisé');
+        print('🔊 Audio session et player initialisés');
       }
     } catch (e) {
       if (kDebugMode) {
-        print('⚠️ Erreur initialisation audio: $e');
+        print('⚠️ Erreur initialisation audio/session: $e');
       }
     }
-    
+
     // Initialize API service
     await _apiService.authenticate();
-    
+
     // Setup audio player listeners
     _audioPlayer.playerStateStream.listen((state) {
       _isPlaying = state.playing;
-      _isLoading = state.processingState == ProcessingState.loading ||
-                   state.processingState == ProcessingState.buffering;
-      
+      _isLoading =
+          state.processingState == ProcessingState.loading ||
+          state.processingState == ProcessingState.buffering;
+
       if (kDebugMode) {
-        print('🎵 État audio: playing=${state.playing}, processing=${state.processingState}');
+        print(
+          '🎵 État audio: playing=${state.playing}, processing=${state.processingState}',
+        );
       }
-      
+
+      // Lorsque la sourate est terminée, lancer automatiquement la suivante
+      if (state.processingState == ProcessingState.completed) {
+        // Ne pas await pour ne pas bloquer le stream
+        playNext();
+      }
+
       notifyListeners();
     });
 
@@ -87,17 +117,17 @@ class SimpleAudioService extends ChangeNotifier {
 
       // Utiliser directement l'URL d'Al-Hussary depuis QuranicAudio
       final audioUrl = _getHussaryAudioUrl(chapter.id);
-      
+
       if (kDebugMode) {
         print('🔗 URL audio obtenue: $audioUrl');
       }
 
       await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
-      
+
       if (kDebugMode) {
         print('🎶 Source audio définie, volume: ${_audioPlayer.volume}');
       }
-      
+
       // S'assurer que le volume est correct
       if (_audioPlayer.volume == 0.0) {
         await _audioPlayer.setVolume(1.0);
@@ -105,19 +135,18 @@ class SimpleAudioService extends ChangeNotifier {
           print('🔊 Volume ajusté à 1.0');
         }
       }
-      
+
       _isLoading = false;
       notifyListeners();
-      
+
       // Attendre que l'audio soit prêt
       await Future.delayed(Duration(milliseconds: 500));
-      
+
       await _audioPlayer.play();
-      
+
       if (kDebugMode) {
         print('🎶 Commande play envoyée');
       }
-      
     } catch (e) {
       _isLoading = false;
       notifyListeners();
@@ -137,7 +166,7 @@ class SimpleAudioService extends ChangeNotifier {
         print('🎵 Position: ${_audioPlayer.position}');
         print('🎵 Durée: ${_audioPlayer.duration}');
       }
-      
+
       // Vérifier et ajuster le volume
       if (_audioPlayer.volume == 0.0) {
         await _audioPlayer.setVolume(1.0);
@@ -145,11 +174,11 @@ class SimpleAudioService extends ChangeNotifier {
           print('🔊 Volume ajusté à 1.0');
         }
       }
-      
+
       await _audioPlayer.play();
       _isPlaying = true;
       notifyListeners();
-      
+
       if (kDebugMode) {
         print('✅ SimpleAudioService: Lecture démarrée');
         print('🎵 Nouvel état: ${_audioPlayer.playerState}');
@@ -187,8 +216,10 @@ class SimpleAudioService extends ChangeNotifier {
 
   Future<void> playNext() async {
     if (_currentChapter == null || _chapters.isEmpty) return;
-    
-    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+
+    final currentIndex = _chapters.indexWhere(
+      (chapter) => chapter.id == _currentChapter!.id,
+    );
     if (currentIndex != -1 && currentIndex < _chapters.length - 1) {
       final nextChapter = _chapters[currentIndex + 1];
       await playChapter(nextChapter);
@@ -197,8 +228,10 @@ class SimpleAudioService extends ChangeNotifier {
 
   Future<void> playPrevious() async {
     if (_currentChapter == null || _chapters.isEmpty) return;
-    
-    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+
+    final currentIndex = _chapters.indexWhere(
+      (chapter) => chapter.id == _currentChapter!.id,
+    );
     if (currentIndex > 0) {
       final previousChapter = _chapters[currentIndex - 1];
       await playChapter(previousChapter);
@@ -207,13 +240,17 @@ class SimpleAudioService extends ChangeNotifier {
 
   bool get canPlayNext {
     if (_currentChapter == null || _chapters.isEmpty) return false;
-    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    final currentIndex = _chapters.indexWhere(
+      (chapter) => chapter.id == _currentChapter!.id,
+    );
     return currentIndex != -1 && currentIndex < _chapters.length - 1;
   }
 
   bool get canPlayPrevious {
     if (_currentChapter == null || _chapters.isEmpty) return false;
-    final currentIndex = _chapters.indexWhere((chapter) => chapter.id == _currentChapter!.id);
+    final currentIndex = _chapters.indexWhere(
+      (chapter) => chapter.id == _currentChapter!.id,
+    );
     return currentIndex > 0;
   }
 
@@ -240,18 +277,18 @@ class SimpleAudioService extends ChangeNotifier {
       final chapterString = chapterId.toString().padLeft(3, '0');
       return '${reciterInfo.baseUrl}/$chapterString.mp3';
     }
-    
+
     // Fallback vers l'URL par défaut d'Al-Hussary
     final chapterString = chapterId.toString().padLeft(3, '0');
     return 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/$chapterString.mp3';
   }
-  
+
   // Changer le récitateur
   void setReciter(String reciterId) {
     if (AppConstants.hussaryReciters.containsKey(reciterId)) {
       _selectedReciterId = reciterId;
       notifyListeners();
-      
+
       if (kDebugMode) {
         final reciterInfo = AppConstants.hussaryReciters[reciterId];
         print('🎙️ Récitateur changé: ${reciterInfo?.name}');
@@ -264,7 +301,7 @@ class SimpleAudioService extends ChangeNotifier {
     final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60);
     final seconds = duration.inSeconds.remainder(60);
-    
+
     if (hours > 0) {
       return '${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}';
     } else {

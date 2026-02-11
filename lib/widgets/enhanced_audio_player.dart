@@ -11,7 +11,7 @@ class EnhancedAudioPlayer extends StatelessWidget {
     return Consumer<EnhancedAudioService>(
       builder: (context, audioService, child) {
         final currentChapter = audioService.currentChapter;
-        
+
         if (currentChapter == null) {
           return const SizedBox.shrink();
         }
@@ -42,8 +42,11 @@ class EnhancedAudioPlayer extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Nom français en haut
                         Text(
-                          currentChapter.nameArabic,
+                          currentChapter.translatedName.isNotEmpty
+                              ? currentChapter.translatedName
+                              : currentChapter.nameSimple,
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -51,8 +54,9 @@ class EnhancedAudioPlayer extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
+                        // Nom anglais / translittération en bas
                         Text(
-                          currentChapter.translatedName,
+                          currentChapter.nameSimple,
                           style: const TextStyle(
                             fontSize: 16,
                             color: Colors.grey,
@@ -61,7 +65,10 @@ class EnhancedAudioPlayer extends StatelessWidget {
                         if (audioService.isTeachingMode) ...[
                           const SizedBox(height: 4),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.orange.shade100,
                               borderRadius: BorderRadius.circular(12),
@@ -82,7 +89,10 @@ class EnhancedAudioPlayer extends StatelessWidget {
                   // Sleep timer indicator
                   if (audioService.remainingSleepTime != null)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.blue.shade100,
                         borderRadius: BorderRadius.circular(16),
@@ -90,10 +100,16 @@ class EnhancedAudioPlayer extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.timer, size: 16, color: Colors.blue.shade700),
+                          Icon(
+                            Icons.timer,
+                            size: 16,
+                            color: Colors.blue.shade700,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            audioService.formatDuration(audioService.remainingSleepTime!),
+                            audioService.formatDuration(
+                              audioService.remainingSleepTime!,
+                            ),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.blue.shade700,
@@ -105,17 +121,21 @@ class EnhancedAudioPlayer extends StatelessWidget {
                     ),
                 ],
               ),
-              
+
               const SizedBox(height: 20),
-              
+
               // Progress bar
               Column(
                 children: [
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 8,
+                      ),
                       trackHeight: 6,
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 16,
+                      ),
                     ),
                     child: Slider(
                       value: audioService.duration.inMilliseconds > 0
@@ -125,7 +145,9 @@ class EnhancedAudioPlayer extends StatelessWidget {
                       activeColor: Colors.green,
                       inactiveColor: Colors.grey[300],
                       onChanged: (value) {
-                        audioService.seek(Duration(milliseconds: value.toInt()));
+                        audioService.seek(
+                          Duration(milliseconds: value.toInt()),
+                        );
                       },
                     ),
                   ),
@@ -136,20 +158,26 @@ class EnhancedAudioPlayer extends StatelessWidget {
                       children: [
                         Text(
                           audioService.formatDuration(audioService.position),
-                          style: const TextStyle(fontSize: 14, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
                         ),
                         Text(
                           audioService.formatDuration(audioService.duration),
-                          style: const TextStyle(fontSize: 14, color: Colors.grey),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 20),
-              
+
               // Control buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -159,15 +187,20 @@ class EnhancedAudioPlayer extends StatelessWidget {
                     onPressed: audioService.isTeachingMode
                         ? () => audioService.skipToPrevious()
                         : () => audioService.seek(
-                            Duration(seconds: (audioService.position.inSeconds - 10).clamp(0, audioService.duration.inSeconds))
+                            Duration(
+                              seconds: (audioService.position.inSeconds - 10)
+                                  .clamp(0, audioService.duration.inSeconds),
+                            ),
                           ),
                     icon: Icon(
-                      audioService.isTeachingMode ? Icons.skip_previous : Icons.replay_10,
+                      audioService.isTeachingMode
+                          ? Icons.skip_previous
+                          : Icons.replay_10,
                     ),
                     iconSize: 32,
                     color: Colors.grey[600],
                   ),
-                  
+
                   // Stop
                   IconButton(
                     onPressed: () => audioService.stop(),
@@ -175,7 +208,7 @@ class EnhancedAudioPlayer extends StatelessWidget {
                     iconSize: 32,
                     color: Colors.grey[600],
                   ),
-                  
+
                   // Play/Pause
                   Container(
                     decoration: const BoxDecoration(
@@ -198,46 +231,64 @@ class EnhancedAudioPlayer extends StatelessWidget {
                               height: 28,
                               child: CircularProgressIndicator(
                                 strokeWidth: 3,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
                             )
                           : Icon(
-                              audioService.isPlaying ? Icons.pause : Icons.play_arrow,
+                              audioService.isPlaying
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
                               color: Colors.white,
                             ),
                       iconSize: 36,
                     ),
                   ),
-                  
+
                   // Next/Skip forward
                   IconButton(
                     onPressed: audioService.isTeachingMode
                         ? () => audioService.skipToNext()
                         : () => audioService.seek(
-                            Duration(seconds: (audioService.position.inSeconds + 10).clamp(0, audioService.duration.inSeconds))
+                            Duration(
+                              seconds: (audioService.position.inSeconds + 10)
+                                  .clamp(0, audioService.duration.inSeconds),
+                            ),
                           ),
                     icon: Icon(
-                      audioService.isTeachingMode ? Icons.skip_next : Icons.forward_10,
+                      audioService.isTeachingMode
+                          ? Icons.skip_next
+                          : Icons.forward_10,
                     ),
                     iconSize: 32,
                     color: Colors.grey[600],
                   ),
-                  
+
                   // Settings menu
                   PopupMenuButton<String>(
                     icon: Icon(Icons.more_vert, color: Colors.grey[600]),
-                    onSelected: (value) => _handleMenuAction(context, audioService, value),
+                    onSelected: (value) =>
+                        _handleMenuAction(context, audioService, value),
                     itemBuilder: (context) => [
                       PopupMenuItem(
                         value: 'teaching_mode',
                         child: Row(
                           children: [
                             Icon(
-                              audioService.isTeachingMode ? Icons.school : Icons.school_outlined,
-                              color: audioService.isTeachingMode ? Colors.orange : Colors.grey,
+                              audioService.isTeachingMode
+                                  ? Icons.school
+                                  : Icons.school_outlined,
+                              color: audioService.isTeachingMode
+                                  ? Colors.orange
+                                  : Colors.grey,
                             ),
                             const SizedBox(width: 8),
-                            Text(audioService.isTeachingMode ? 'Mode Normal' : 'Mode Muʿallim'),
+                            Text(
+                              audioService.isTeachingMode
+                                  ? 'Mode Normal'
+                                  : 'Mode Muʿallim',
+                            ),
                           ],
                         ),
                       ),
@@ -273,7 +324,11 @@ class EnhancedAudioPlayer extends StatelessWidget {
     );
   }
 
-  void _handleMenuAction(BuildContext context, EnhancedAudioService audioService, String action) {
+  void _handleMenuAction(
+    BuildContext context,
+    EnhancedAudioService audioService,
+    String action,
+  ) {
     switch (action) {
       case 'teaching_mode':
         audioService.setTeachingMode(!audioService.isTeachingMode);
@@ -287,7 +342,10 @@ class EnhancedAudioPlayer extends StatelessWidget {
     }
   }
 
-  void _showSleepTimerDialog(BuildContext context, EnhancedAudioService audioService) {
+  void _showSleepTimerDialog(
+    BuildContext context,
+    EnhancedAudioService audioService,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -329,7 +387,10 @@ class EnhancedAudioPlayer extends StatelessWidget {
     );
   }
 
-  void _showRepeatSettingsDialog(BuildContext context, EnhancedAudioService audioService) {
+  void _showRepeatSettingsDialog(
+    BuildContext context,
+    EnhancedAudioService audioService,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -337,7 +398,9 @@ class EnhancedAudioPlayer extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Répéter chaque verset: ${audioService.verseRepeatCount} fois'),
+            Text(
+              'Répéter chaque verset: ${audioService.verseRepeatCount} fois',
+            ),
             Slider(
               value: audioService.verseRepeatCount.toDouble(),
               min: 1,
