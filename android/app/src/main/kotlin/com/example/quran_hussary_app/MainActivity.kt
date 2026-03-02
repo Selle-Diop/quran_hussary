@@ -1,4 +1,4 @@
-package com.example.quran_hussary_app
+package com.quran_hussary_app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

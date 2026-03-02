@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:quran_hussary_app/widgets/chapter_list_item.dart';
 import '../services/simple_audio_service.dart';
+import '../services/reciters_service.dart';
 import '../services/quran_api_service.dart';
 import '../models/chapter.dart';
 import '../widgets/simple_audio_player.dart';
+import '../widgets/reciter_selector.dart';
 import '../widgets/next_prayer_widget.dart';
 import '../widgets/prayer_times_bottom_sheet.dart';
 import '../theme/app_theme.dart';
-import '../config/app_constants.dart';
+import 'alquran_surahs_screen.dart';
+import 'reciters_screen.dart';
 
 class NewHomeScreen extends StatefulWidget {
   const NewHomeScreen({super.key});
@@ -22,9 +25,8 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
   List<Chapter> _chapters = [];
   bool _isLoading = true;
   String? _error;
-  String _selectedReciterId = 'hussary_mujawwad';
-  bool _showReciterSelector = false;
   String _searchQuery = '';
+  String? _lastAppliedServer;
 
   @override
   void initState() {
@@ -52,6 +54,19 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
         listen: false,
       );
       audioService.setChaptersList(chapters);
+
+      final recitersService = Provider.of<RecitersService>(
+        context,
+        listen: false,
+      );
+      final server = recitersService.selectedServer;
+      if (server != null && server.isNotEmpty) {
+        _lastAppliedServer = server;
+        audioService.setReciterServer(
+          server: server,
+          reciterName: recitersService.selectedReciter?.name,
+        );
+      }
     } catch (e) {
       setState(() {
         _error = e.toString();
@@ -62,7 +77,67 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final recitersService = context.watch<RecitersService>();
+    final audioService = context.read<SimpleAudioService>();
+
+    final selectedServer = recitersService.selectedServer;
+    if (selectedServer != null && selectedServer.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_lastAppliedServer == selectedServer) return;
+        _lastAppliedServer = selectedServer;
+        audioService.setReciterServer(
+          server: selectedServer,
+          reciterName: recitersService.selectedReciter?.name,
+        );
+      });
+    }
+
     return Scaffold(
+      resizeToAvoidBottomInset: true,
+      drawer: Drawer(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                color: AppTheme.darkGreen,
+                child: const Text(
+                  'Menu',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: const Text('Recitateurs'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RecitersScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book),
+                title: const Text('Coran'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AlQuranSurahsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppTheme.primaryGradient),
         child: SafeArea(
@@ -70,33 +145,76 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
             children: [
               // Header avec titre et boutons
               Container(
-                padding: const EdgeInsets.all(20),
-                child: Column(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'القرآن الكريم',
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(
-                                    color: AppTheme.textLight,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Builder(
+                        builder: (context) {
+                          return IconButton(
+                            onPressed: () => Scaffold.of(context).openDrawer(),
+                            icon: const Icon(
+                              Icons.menu,
+                              color: AppTheme.textLight,
                             ),
-                            Text(
-                              'Mahmoud Khalil Al-Hussary',
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(
-                                    color: AppTheme.textLight.withOpacity(0.9),
+                          );
+                        },
+                      ),
+                    ),
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Quran SN',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  color: AppTheme.textLight,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          Text(
+                            'Le noble coran',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppTheme.textLight.withOpacity(0.9),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) {
+                              return SafeArea(
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(24),
+                                    ),
                                   ),
-                            ),
-                          ],
-                        ),
-                        Row(
+                                  child: const ReciterSelector(),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               width: 60,
@@ -107,46 +225,46 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                                   color: AppTheme.primaryGold,
                                   width: 2,
                                 ),
-                                image: DecorationImage(
-                                  image: AssetImage(
-                                    'assets/images/hussary.jpg',
-                                  ),
-                                  fit: BoxFit.cover,
-                                ),
+                                image: recitersService.selectedReciterId == 118
+                                    ? const DecorationImage(
+                                        image: AssetImage(
+                                          'assets/images/hussary.jpg',
+                                        ),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                                color: recitersService.selectedReciterId == 118
+                                    ? null
+                                    : Colors.white.withOpacity(0.2),
+                              ),
+                              child: recitersService.selectedReciterId == 118
+                                  ? null
+                                  : const Icon(
+                                      Icons.person,
+                                      color: AppTheme.textLight,
+                                    ),
+                            ),
+                            const SizedBox(height: 5),
+                            SizedBox(
+                              width: 90,
+                              child: Text(
+                                recitersService.selectedReciter?.name ??
+                                    'Récitation du Coran',
+                                textAlign: TextAlign.center,
+                                softWrap: true,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: AppTheme.textLight.withOpacity(
+                                        0.9,
+                                      ),
+                                    ),
                               ),
                             ),
-                            // Bouton sélecteur de récitateur
-                            // Container(
-                            //   decoration: AppTheme.goldDecoration,
-                            //   child: IconButton(
-                            //     icon: const Icon(Icons.record_voice_over, color: Colors.white),
-                            //     onPressed: () {
-                            //       setState(() {
-                            //         _showReciterSelector = !_showReciterSelector;
-                            //       });
-                            //     },
-                            //   ),
-                            // ),
-                            const SizedBox(width: 12),
-                            // Bouton test audio
-                            // Container(
-                            //   decoration: BoxDecoration(
-                            //     color: Colors.white.withOpacity(0.2),
-                            //     borderRadius: BorderRadius.circular(12),
-                            //   ),
-                            //   child: IconButton(
-                            //     icon: const Icon(Icons.bug_report, color: AppTheme.textLight),
-                            //     onPressed: () {
-                            //       Navigator.push(
-                            //         context,
-                            //         MaterialPageRoute(builder: (context) => TestAudioScreen()),
-                            //       );
-                            //     },
-                            //   ),
-                            // ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -230,7 +348,7 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
               // Liste des sourates
               Expanded(
                 child: Container(
-                  margin: const EdgeInsets.only(top: 16),
+                  // margin: const EdgeInsets.only(top: 16),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.only(
@@ -238,7 +356,10 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                       topRight: Radius.circular(24),
                     ),
                   ),
-                  child: _buildContent(),
+                  child: _buildContent(
+                    recitersService: recitersService,
+                    audioService: audioService,
+                  ),
                 ),
               ),
             ],
@@ -247,19 +368,32 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
       ),
       bottomSheet: Consumer<SimpleAudioService>(
         builder: (context, audioService, child) {
-          if (audioService.currentChapter == null)
+          if (audioService.currentChapter == null) {
             return const SizedBox.shrink();
+          }
 
-          return Container(
-            decoration: AppTheme.primaryDecoration,
-            child: const SimpleAudioPlayer(),
+          final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+          return AnimatedPadding(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: SafeArea(
+              top: false,
+              child: Container(
+                decoration: AppTheme.primaryDecoration,
+                child: const SimpleAudioPlayer(),
+              ),
+            ),
           );
         },
       ),
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent({
+    required RecitersService recitersService,
+    required SimpleAudioService audioService,
+  }) {
     // Filtrer les sourates selon la recherche (français et anglais)
     final List<Chapter> visibleChapters = _chapters.where((chapter) {
       if (_searchQuery.isEmpty) return true;
@@ -358,12 +492,12 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sourates du Coran',
+                      'Les Sourates',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppTheme.textPrimary,
@@ -377,27 +511,72 @@ class _NewHomeScreenState extends State<NewHomeScreen> {
                     ),
                   ],
                 ),
-                const Spacer(),
+                // const Spacer(),
+                const SizedBox(width: 16),
                 // Indicateur du récitateur sélectionné
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryGold.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppTheme.primaryGold.withOpacity(0.3),
-                    ),
-                  ),
-                  child: Text(
-                    // AppConstants.hussaryReciters[_selectedReciterId]?.name ??
-                    'Mujawwad',
-                    style: const TextStyle(
-                      color: AppTheme.darkGreen,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryGold.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppTheme.primaryGold.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (recitersService.selectedReciter != null &&
+                              recitersService.availableRiwayat.isNotEmpty)
+                            DropdownButtonHideUnderline(
+                              child: DropdownButton<int>(
+                                value:
+                                    (recitersService.selectedRiwayaId != null &&
+                                        recitersService.availableRiwayat.any(
+                                          (r) =>
+                                              r.id ==
+                                              recitersService.selectedRiwayaId,
+                                        ))
+                                    ? recitersService.selectedRiwayaId
+                                    : recitersService.availableRiwayat.first.id,
+                                isDense: true,
+                                isExpanded: true,
+                                iconEnabledColor: AppTheme.darkGreen,
+                                dropdownColor: Colors.white,
+                                items: recitersService.availableRiwayat
+                                    .map(
+                                      (r) => DropdownMenuItem<int>(
+                                        value: r.id,
+                                        child: Text(
+                                          r.name.isNotEmpty
+                                              ? r.name
+                                              : 'Riwaya ${r.id}',
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            color: AppTheme.darkGreen,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  recitersService.selectRiwaya(value);
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

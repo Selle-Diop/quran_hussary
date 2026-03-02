@@ -1,13 +1,17 @@
-import 'package:just_audio/just_audio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:audio_session/audio_session.dart';
 import '../models/chapter.dart';
 import '../services/quran_api_service.dart';
-import '../config/app_constants.dart';
+import '../config/api_config.dart';
 
 class SimpleAudioService extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final QuranApiService _apiService = QuranApiService();
+  final Dio _downloadDio = Dio();
 
   bool _isPlaying = false;
   bool _isLoading = false;
@@ -15,8 +19,8 @@ class SimpleAudioService extends ChangeNotifier {
   Duration _position = Duration.zero;
   Chapter? _currentChapter;
   List<Chapter> _chapters = [];
-  String _selectedReciterId =
-      '64kbps'; // Récitateur sélectionné (par défaut 64kbps)
+  String? _selectedServer;
+  String? _selectedReciterName;
 
   // Getters
   bool get isPlaying => _isPlaying;
@@ -25,7 +29,8 @@ class SimpleAudioService extends ChangeNotifier {
   Duration get position => _position;
   Chapter? get currentChapter => _currentChapter;
   List<Chapter> get chapters => _chapters;
-  String get selectedReciterId => _selectedReciterId;
+  String? get selectedServer => _selectedServer;
+  String? get selectedReciterName => _selectedReciterName;
 
   SimpleAudioService() {
     _init();
@@ -115,14 +120,23 @@ class SimpleAudioService extends ChangeNotifier {
         print('🎵 Tentative de lecture du chapitre: ${chapter.nameSimple}');
       }
 
-      // Utiliser directement l'URL d'Al-Hussary depuis QuranicAudio
-      final audioUrl = _getHussaryAudioUrl(chapter.id);
+      final localPath = await getLocalChapterPath(chapter);
+      final localFile = localPath != null ? File(localPath) : null;
 
-      if (kDebugMode) {
-        print('🔗 URL audio obtenue: $audioUrl');
+      if (localFile != null && await localFile.exists()) {
+        if (kDebugMode) {
+          print('📁 Lecture locale: ${localFile.path}');
+        }
+        await _audioPlayer.setAudioSource(AudioSource.file(localFile.path));
+      } else {
+        final audioUrl = _getAudioUrl(chapter.id);
+
+        if (kDebugMode) {
+          print('🔗 URL audio obtenue: $audioUrl');
+        }
+
+        await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
       }
-
-      await _audioPlayer.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
 
       if (kDebugMode) {
         print('🎶 Source audio définie, volume: ${_audioPlayer.volume}');
@@ -261,39 +275,71 @@ class SimpleAudioService extends ChangeNotifier {
   }
 
   Future<void> downloadChapter(Chapter chapter) async {
-    // Placeholder for download functionality
-    // In the simple version, we don't have actual downloading
+    final url = _getAudioUrl(chapter.id);
+    final path = await getLocalChapterPath(chapter);
+    if (path == null) {
+      throw Exception('Serveur audio non défini');
+    }
+
+    final file = File(path);
+    if (await file.exists()) {
+      return;
+    }
+
+    final partialFile = File('$path.part');
+
+    await file.parent.create(recursive: true);
+    if (await partialFile.exists()) {
+      await partialFile.delete();
+    }
+
+    await _downloadDio.download(url, partialFile.path);
+
+    if (await file.exists()) {
+      await file.delete();
+    }
+    await partialFile.rename(file.path);
   }
 
   Future<bool> isChapterCached(Chapter chapter) async {
-    // Placeholder - always return false in simple version
-    return false;
+    final path = await getLocalChapterPath(chapter);
+    if (path == null) return false;
+    return File(path).exists();
   }
 
-  // Générer l'URL audio directe d'Al-Hussary
-  String _getHussaryAudioUrl(int chapterId) {
-    final reciterInfo = AppConstants.hussaryReciters[_selectedReciterId];
-    if (reciterInfo != null) {
-      final chapterString = chapterId.toString().padLeft(3, '0');
-      return '${reciterInfo.baseUrl}/$chapterString.mp3';
-    }
+  Future<String?> getLocalChapterPath(Chapter chapter) async {
+    final server = _selectedServer;
+    if (server == null || server.isEmpty) return null;
 
-    // Fallback vers l'URL par défaut d'Al-Hussary
+    final normalized = server.endsWith('/') ? server : '$server/';
+    final serverKey = _sanitizeForPath(normalized);
+    final dir = await getApplicationDocumentsDirectory();
+
+    final chapterString = chapter.id.toString().padLeft(3, '0');
+    return '${dir.path}/downloads/$serverKey/$chapterString.mp3';
+  }
+
+  String _sanitizeForPath(String input) {
+    final encoded = Uri.encodeComponent(input);
+    return encoded.replaceAll('%', '_');
+  }
+
+  String _getAudioUrl(int chapterId) {
     final chapterString = chapterId.toString().padLeft(3, '0');
-    return 'https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree/$chapterString.mp3';
+
+    final server = _selectedServer;
+    if (server != null && server.isNotEmpty) {
+      final normalized = server.endsWith('/') ? server : '$server/';
+      return '${normalized}$chapterString.mp3';
+    }
+
+    return '${ApiConfig.everyAyahBaseUrl}/$chapterString.mp3';
   }
 
-  // Changer le récitateur
-  void setReciter(String reciterId) {
-    if (AppConstants.hussaryReciters.containsKey(reciterId)) {
-      _selectedReciterId = reciterId;
-      notifyListeners();
-
-      if (kDebugMode) {
-        final reciterInfo = AppConstants.hussaryReciters[reciterId];
-        print('🎙️ Récitateur changé: ${reciterInfo?.name}');
-      }
-    }
+  void setReciterServer({required String server, String? reciterName}) {
+    _selectedServer = server;
+    _selectedReciterName = reciterName;
+    notifyListeners();
   }
 
   String formatDuration(Duration duration) {

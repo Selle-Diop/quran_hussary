@@ -15,11 +15,23 @@ class ChapterListItem extends StatefulWidget {
 class _ChapterListItemState extends State<ChapterListItem> {
   bool _isDownloaded = false;
   bool _isDownloading = false;
+  String? _lastServer;
 
   @override
   void initState() {
     super.initState();
     _checkDownloadStatus();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final audioService = context.read<SimpleAudioService>();
+    final server = audioService.selectedServer;
+    if (server != _lastServer) {
+      _lastServer = server;
+      _checkDownloadStatus();
+    }
   }
 
   Future<void> _checkDownloadStatus() async {
@@ -73,6 +85,15 @@ class _ChapterListItemState extends State<ChapterListItem> {
   Widget build(BuildContext context) {
     return Consumer<SimpleAudioService>(
       builder: (context, audioService, child) {
+        final server = audioService.selectedServer;
+        if (server != _lastServer) {
+          _lastServer = server;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _checkDownloadStatus();
+          });
+        }
+
         final isCurrentChapter =
             audioService.currentChapter?.id == widget.chapter.id;
         final isPlaying = isCurrentChapter && audioService.isPlaying;

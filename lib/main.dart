@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'services/simple_audio_service.dart';
+import 'services/reciters_service.dart';
 import 'services/prayer_times_service.dart';
 import 'screens/new_home_screen.dart';
 import 'theme/app_theme.dart';
@@ -17,6 +18,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) => SimpleAudioService()),
+        ChangeNotifierProvider(create: (context) => RecitersService()),
         ChangeNotifierProvider(create: (context) => PrayerTimesService()),
       ],
       child: MaterialApp(
